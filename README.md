@@ -1,12 +1,29 @@
+<div align="center">
+
 # Revenue Operations & Growth Systems
+
+**Production systems for order automation, dynamic rate calculation, multi-layer tariff logic, multi-source reconciliation, and growth instrumentation**
+
+[![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![DuckDB](https://img.shields.io/badge/DuckDB-SQL-FFF000?logo=duckdb&logoColor=white)](https://duckdb.org/)
+[![pytest](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)](https://docs.pytest.org/)
+[![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-weekly_run-2088FF?logo=githubactions&logoColor=white)](https://github.com/features/actions)
+
+[Demo Video](https://github.com/user-attachments/assets/832a7049-ce4f-4b99-8826-8ef354359811) · [Architecture](docs/order-automation-architecture.md) · [Reconciliation](#-reconciliation-real-run-example) · [Running](#-running)
+
+</div>
 
 https://github.com/user-attachments/assets/832a7049-ce4f-4b99-8826-8ef354359811
 
-Production systems for order automation, dynamic rate calculation, multi-layer tariff logic, multi-source reconciliation, and growth instrumentation.
+---
+
+## 🎬 Overview
 
 This repository documents and implements the operational data and decision layer built for a direct-to-consumer fitness equipment business. The primary system automates the path from Shopify order to customer-facing shipping price to fulfillment to delivery, incorporating real package characteristics, destination, and full tariff stacks (including Section 232 metal-content duties). Supporting systems provide independent reconciliation across data sources and event-level measurement of the customer journey.
 
-## Core System: Order Automation, Dynamic Shipping & Tariff Engine
+---
+
+## ⚙ Core System: Order Automation, Dynamic Shipping & Tariff Engine
 
 The central system replaces manual or static shipping and duty calculations with a deterministic pipeline that:
 
@@ -16,7 +33,7 @@ The central system replaces manual or static shipping and duty calculations with
 - Computes dynamic freight rates from billable weight, dimensional weight, lane, and surcharges
 - Returns a final shipping price, creates the shipment via Freightcom, and triggers downstream notifications and audit records
 
-### Data Model (selected)
+### 🗄 Data Model (selected)
 
 | Table / Source | Grain | Purpose |
 |---|---|---|
@@ -27,7 +44,7 @@ The central system replaces manual or static shipping and duty calculations with
 | `carton_profiles` + rate inputs | carton / parameter | Dimensional weight divisors, surcharge thresholds, observed lane rates |
 | Freightcom shipments & charge lines | shipment / charge | Quoted vs billed for variance attribution |
 
-### Technical Stack
+### 🧰 Technical Stack
 
 | Layer | Technology | Purpose |
 |---|---|---|
@@ -45,7 +62,7 @@ Fail-closed guardrails: the system refuses to auto-quote or auto-book on a missi
 
 Full production architecture, data model, parameters and guardrails: [docs/order-automation-architecture.md](docs/order-automation-architecture.md)
 
-### End-to-End Flow
+### 🔄 End-to-End Flow
 
 ```mermaid
 flowchart TD
@@ -64,7 +81,7 @@ flowchart TD
     K --> M[Write audit record<br/>quoted vs expected cost]
 ```
 
-### SKU → BOM → Cartonization
+### 📦 SKU → BOM → Cartonization
 
 ```mermaid
 flowchart LR
@@ -87,7 +104,7 @@ flowchart LR
     C2 --> W
 ```
 
-### Tariff Calculation Path (U.S. orders)
+### 🧾 Tariff Calculation Path (U.S. orders)
 
 ```mermaid
 flowchart TD
@@ -107,7 +124,7 @@ flowchart TD
 
 Section 232 is computed exclusively from the metal content value stored in `material_content_232`, never from the full commercial invoice value. This produces an auditable number that can be compared against carrier 7501 lines and supports post-entry corrections when the carrier has charged on the wrong base.
 
-### Dynamic Shipping Rate Logic
+### 🚚 Dynamic Shipping Rate Logic
 
 ```mermaid
 flowchart TD
@@ -124,17 +141,17 @@ flowchart TD
 
 The same engine produces both the customer-facing quote and the expected carrier cost, so margin is protected in real time and later variances can be explained.
 
-### Impact
+### 📈 Impact
 
 After deployment, the system eliminated manual rate calculation for the majority of orders, reduced fulfillment exceptions caused by incorrect weights or duty estimates, and improved contribution margin on cross-border orders by protecting against under-quoted shipping and over-charged tariffs. Every quote and shipment is written to an audit table that supports the reconciliation layer described below.
 
 ---
 
-## Supporting Layer: Multi-Source Reconciliation & Growth Instrumentation
+## 🔍 Supporting Layer: Multi-Source Reconciliation & Growth Instrumentation
 
 In addition to the order automation engine, the system performs independent reconciliation across Shopify, Klaviyo, and PostHog and instruments the full customer journey.
 
-### Reconciliation (real run example)
+### 📊 Reconciliation (real run example)
 
 `./run.sh reconcile --start 2026-07-05 --end 2026-11-02`
 
@@ -150,7 +167,7 @@ In addition to the order automation engine, the system performs independent reco
 
 Every count and money exception is fully explained by known causes (unexplained: 0). The refund variance, for example, is entirely accounted for by differences in how cancelled vs partially refunded orders are timestamped and valued between the two systems.
 
-### Instrumentation
+### 📡 Instrumentation
 
 Event-level tracking covers:
 
@@ -163,7 +180,7 @@ This produces the metrics used for engagement, drop-off, and iteration.
 
 ---
 
-## Repository Layout
+## 📁 Repository Layout
 
 - `src/ingest/` — connectors for Shopify, Klaviyo, PostHog
 - `src/reconcile/` — variance detection and known-cause attribution
@@ -171,7 +188,9 @@ This produces the metrics used for engagement, drop-off, and iteration.
 - `config/` — settings and internal email filters
 - `data/sample/` — anonymized samples for local runs
 
-## Running
+---
+
+## 🏃 Running
 
 ```bash
 ./run.sh reconcile --start 2026-07-05 --end 2026-11-02
@@ -179,7 +198,9 @@ This produces the metrics used for engagement, drop-off, and iteration.
 
 See `Makefile` and `run.sh` for additional targets.
 
-## Notes
+---
+
+## 📝 Notes
 
 - Sensitive rate tables, exact cost figures, and customer data are intentionally omitted.
 - Tariff and shipping logic is described at the level needed to understand the system; production implementations contain additional edge-case handling and dispute workflows.
