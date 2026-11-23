@@ -1,8 +1,6 @@
 # Revenue Operations & Growth Systems
 
-https://github.com/user-attachments/assets/58f6f313-76ad-4514-bfde-a647fb52b6cd
-
-*100-second walkthrough: one real order, from Shopify to shipping price, duty and reconciliation.*
+https://github.com/user-attachments/assets/832a7049-ce4f-4b99-8826-8ef354359811
 
 Production systems for order automation, dynamic rate calculation, multi-layer tariff logic, multi-source reconciliation, and growth instrumentation.
 
