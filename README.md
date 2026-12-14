@@ -9,11 +9,11 @@
 [![pytest](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)](https://docs.pytest.org/)
 [![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-weekly_run-2088FF?logo=githubactions&logoColor=white)](https://github.com/features/actions)
 
-[Demo Video](https://github.com/user-attachments/assets/832a7049-ce4f-4b99-8826-8ef354359811) · [Architecture](docs/order-automation-architecture.md) · [Reconciliation](#-reconciliation-real-run-example) · [Running](#-running)
+[Demo Video](https://github.com/user-attachments/assets/e8ce3179-8173-4462-a334-5185edbbe84a) · [Architecture](docs/order-automation-architecture.md) · [Reconciliation](#-reconciliation-real-run-example) · [Running](#-running)
 
 </div>
 
-https://github.com/user-attachments/assets/832a7049-ce4f-4b99-8826-8ef354359811
+https://github.com/user-attachments/assets/e8ce3179-8173-4462-a334-5185edbbe84a
 
 ---
 
