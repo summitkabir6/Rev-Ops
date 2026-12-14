@@ -13,8 +13,8 @@ jobs:
   report:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: python -m pip install -e ".[test,agent]"
@@ -22,7 +22,7 @@ jobs:
       # No API key in CI, so the executive brief is rendered offline from the same SQL output.
       - run: ./run.sh report --dry-run --explain
       - run: ./run.sh ask --dry-run "Which specific orders caused the refund discrepancy?"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: weekly-report-sample
           path: reports/
