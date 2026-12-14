@@ -1,6 +1,6 @@
 <div align="center">
 
-# Revenue Operations & Growth Systems
+# Finance & Business Systems Engineering
 
 **Production systems for order automation, dynamic rate calculation, multi-layer tariff logic, multi-source reconciliation, and growth instrumentation**
 
