@@ -207,7 +207,9 @@ The same engine produces both the customer-facing quote and the expected carrier
 
 ### 📈 Impact
 
-After deployment, the system eliminated manual rate calculation for the majority of orders, reduced fulfillment exceptions caused by incorrect weights or duty estimates, and improved contribution margin on cross-border orders by protecting against under-quoted shipping and over-charged tariffs. Every quote and shipment is written to an audit table that supports the reconciliation layer described below.
+In production the system handles up to about CAD $90,000 of transactions a month and has completed approximately 7,500 orders to date.
+
+After deployment, it eliminated manual rate calculation for the majority of orders, reduced fulfillment exceptions caused by incorrect weights or duty estimates, and improved contribution margin on cross-border orders by protecting against under-quoted shipping and over-charged tariffs. Every quote and shipment is written to an audit table that supports the reconciliation layer described below.
 
 ---
 
