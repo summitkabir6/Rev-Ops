@@ -6,6 +6,7 @@
 #   ./run.sh report --explain   also write the executive brief (model-written if API credentials
 #                               are set, otherwise rendered offline; add --offline to force that)
 #   ./run.sh ask "question"     plain-English Q&A over the reconciliation (--interactive, --dry-run)
+#   ./run.sh quote --listing NUO80-PAIR-STAND --dest US    order engine reference slice (src/engine/)
 #   ./run.sh reconcile [--start YYYY-MM-DD --end YYYY-MM-DD] [--dry-run]
 #   ./run.sh test
 set -euo pipefail
@@ -15,7 +16,8 @@ case "${1:-report}" in
   report)    shift || true; python -m src.report.weekly "$@" ;;
   reconcile) shift; python -m src.reconcile.reconcile "$@" ;;
   ask)       shift; python -m src.agent.chat "$@" ;;
+  quote)     shift; python -m src.engine.quote "$@" ;;
   test)      python -m pytest -q ;;
   sample)    python data/sample/make_sample.py ;;
-  *)         echo "usage: ./run.sh [report|reconcile|ask|test|sample] [options]" >&2; exit 2 ;;
+  *)         echo "usage: ./run.sh [report|reconcile|ask|quote|test|sample] [options]" >&2; exit 2 ;;
 esac

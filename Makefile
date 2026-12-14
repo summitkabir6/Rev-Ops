@@ -1,4 +1,4 @@
-.PHONY: install report dry-run brief ask reconcile test sample
+.PHONY: install report dry-run brief ask quote reconcile test sample
 
 install:
 	python -m pip install -e ".[test,agent]"
@@ -15,6 +15,9 @@ brief:
 # make ask Q="Why is there a refund variance?"
 ask:
 	./run.sh ask "$(Q)"
+
+quote:
+	./run.sh quote --listing NUO80-PAIR-STAND --dest US
 
 reconcile:
 	./run.sh reconcile

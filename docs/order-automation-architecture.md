@@ -5,6 +5,8 @@
 Designed for a DTC fitness equipment business at Gym Army’s scale (thousands of orders/month, Canada + US, multi-SKU configurable products, complex cross-border duties).
 
 
+> **Runnable reference:** the calculation path in sections B to F (BOM explosion, cartonization, tariff engine, rate and margin, quote and audit record) is implemented on a synthetic catalog in [`src/engine/`](../src/engine/) and tested in [`tests/test_engine.py`](../tests/test_engine.py). Run `./run.sh quote --listing NUO80-PAIR-STAND --dest US`. Intake, carrier rate shopping, booking and notifications are described here but not included in the reference.
+
 ## High-Level Architecture
 
 ```text

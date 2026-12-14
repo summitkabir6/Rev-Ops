@@ -1,0 +1,60 @@
+# Synthetic catalog and rule set for the order engine reference slice (src/engine/).
+# Every weight, dimension, entered value, metal-content value and freight rate below is
+# invented. The tariff programs are real programs and the rates are illustrative; this
+# file is not customs advice and is not the production rule set.
+
+rule_set_version: sample-2026-11
+
+# One row per component SKU. metal names the Section 232 metal the part is made of, if any.
+sku_master:
+  NUO80:    {description: Adjustable dumbbell 80 lb, net_weight_lb: 80.0, carton: CTN_NUO80, hts: "9506.91.0030", coo: CN, entered_value_usd: "120.00", metal: steel}
+  NUOSTAND: {description: Dumbbell stand,            net_weight_lb: 35.0, carton: CTN_STAND, hts: "9506.91.0030", coo: CN, entered_value_usd: "45.00",  metal: steel}
+  NUOMAT:   {description: Rubber floor mat,          net_weight_lb: 6.0,  carton: CTN_MAT,   hts: "4016.91.0000", coo: CN, entered_value_usd: "14.00",  metal: null}
+
+# Shopify listing -> component quantities.
+listing_bom:
+  NUO80-SINGLE:     {NUO80: 1}
+  NUO80-PAIR:       {NUO80: 2}
+  NUO80-PAIR-STAND: {NUO80: 2, NUOSTAND: 1}
+  NUO80-PAIR-MAT:   {NUO80: 2, NUOMAT: 1}
+
+# Value of the metal in one unit. The only valid base for Section 232 duty.
+material_content_232:
+  NUO80:    {metal: steel, content_value_usd: "38.00"}
+  NUOSTAND: {metal: steel, content_value_usd: "30.00"}
+
+# One carton per unit of its SKU. Dimensions in inches, weight in pounds.
+carton_profiles:
+  CTN_NUO80: {length: 20, width: 10, height: 10, gross_weight_lb: 84.0}
+  CTN_STAND: {length: 30, width: 24, height: 8,  gross_weight_lb: 40.0}
+  CTN_MAT:   {length: 24, width: 6,  height: 6,  gross_weight_lb: 7.0}
+
+# duty_base: full_entered_value | metal_content_only. A rule applies when every condition
+# under applies_to matches the component and the quote date falls inside its effective dates.
+tariff_rules:
+  - {rule_id: MFN-9506,   program: MFN,   rate_pct: "4.6",  duty_base: full_entered_value, applies_to: {hts_prefix: "9506.91"}, effective_from: 2020-01-01, effective_to: null}
+  - {rule_id: MFN-4016,   program: MFN,   rate_pct: "0",    duty_base: full_entered_value, applies_to: {hts_prefix: "4016.91"}, effective_from: 2020-01-01, effective_to: null}
+  - {rule_id: S301-CN,    program: S301,  rate_pct: "7.5",  duty_base: full_entered_value, applies_to: {coo: CN},               effective_from: 2020-02-14, effective_to: null}
+  - {rule_id: S232-25,    program: S232,  rate_pct: "25",   duty_base: metal_content_only, applies_to: {metal: [steel, aluminum]}, effective_from: 2025-03-12, effective_to: 2025-06-03}
+  - {rule_id: S232-50,    program: S232,  rate_pct: "50",   duty_base: metal_content_only, applies_to: {metal: [steel, aluminum]}, effective_from: 2025-06-04, effective_to: null}
+  - {rule_id: IEEPA-CN,   program: IEEPA, rate_pct: "20",   duty_base: full_entered_value, applies_to: {coo: CN},               effective_from: 2025-03-04, effective_to: null}
+
+# US duty applies to US destinations only.
+duty_destinations: [US]
+
+rate_calc_inputs:
+  dim_weight_divisor: 139
+  fuel_surcharge_pct: "14.5"
+  residential_fee: "5.25"
+  margin_buffer_pct: "8"
+
+# Base freight per billable pound, with a per-carton minimum.
+lanes:
+  US: {rate_per_lb: "0.95", carton_minimum: "18.00"}
+  CA: {rate_per_lb: "0.55", carton_minimum: "12.00"}
+
+# A surcharge is charged once per carton that crosses its threshold.
+shipping_rules:
+  - {rule_id: ADDL-HANDLING-WEIGHT, measure: billable_weight_lb, over: 50,  surcharge: "18.00"}
+  - {rule_id: ADDL-HANDLING-LENGTH, measure: longest_side_in,    over: 48,  surcharge: "18.00"}
+  - {rule_id: LARGE-PACKAGE,        measure: length_plus_girth_in, over: 130, surcharge: "95.00"}

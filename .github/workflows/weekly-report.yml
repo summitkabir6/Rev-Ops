@@ -20,6 +20,7 @@ jobs:
       - run: python -m pip install -e ".[test,agent]"
       - run: ./run.sh test
       # No API key in CI, so the executive brief is rendered offline from the same SQL output.
+      - run: ./run.sh quote --listing NUO80-PAIR-STAND --dest US
       - run: ./run.sh report --dry-run --explain
       - run: ./run.sh ask --dry-run "Which specific orders caused the refund discrepancy?"
       - uses: actions/upload-artifact@v7

@@ -21,6 +21,14 @@ https://github.com/user-attachments/assets/832a7049-ce4f-4b99-8826-8ef354359811
 
 This repository documents and implements the operational data and decision layer built for a direct-to-consumer fitness equipment business. The primary system automates the path from Shopify order to customer-facing shipping price to fulfillment to delivery, incorporating real package characteristics, destination, and full tariff stacks (including Section 232 metal-content duties). Supporting systems provide independent reconciliation across data sources and event-level measurement of the customer journey.
 
+**What is in this repository.** The order engine runs in production in a private codebase, so its rate tables, costs and integrations are not published. Here you will find:
+
+| Part | In this repo |
+|---|---|
+| Order automation engine | Its architecture, plus a **runnable reference slice** of the calculation path (BOM, cartonization, tariff stack, freight, price, audit record) on an invented catalog: [`src/engine/`](src/engine/) |
+| Multi-source reconciliation | The full pipeline, with tests and a weekly CI run: [`src/ingest/`](src/ingest/), [`src/model/`](src/model/), [`src/reconcile/`](src/reconcile/) |
+| Analyst layer | The full read-only agent, with guardrail tests: [`src/agent/`](src/agent/) |
+
 ---
 
 ## ⚙ Core System: Order Automation, Dynamic Shipping & Tariff Engine
@@ -32,6 +40,62 @@ The central system replaces manual or static shipping and duty calculations with
 - Calculates the correct tariff stack on a per-SKU basis
 - Computes dynamic freight rates from billable weight, dimensional weight, lane, and surcharges
 - Returns a final shipping price, creates the shipment via Freightcom, and triggers downstream notifications and audit records
+
+### ▶ Reference Implementation (runnable)
+
+[`src/engine/`](src/engine/) implements the calculation path described here. Every weight, value and freight rate in its catalog ([`data/sample/engine/catalog.yml`](data/sample/engine/catalog.yml)) is invented; the logic and the guardrails are the point.
+
+`./run.sh quote --listing NUO80-PAIR-STAND --dest US`
+
+```text
+Quote: 1 x NUO80-PAIR-STAND to US, rules as of 2026-11-03 (sample-2026-11)
+
+Components: 2 x NUO80, 1 x NUOSTAND
+
+Packages:
+  CTN_NUO80  actual   84.0 lb   dimensional  14.39 lb   billable  84 lb
+  CTN_NUO80  actual   84.0 lb   dimensional  14.39 lb   billable  84 lb
+  CTN_STAND  actual   40.0 lb   dimensional  41.44 lb   billable  42 lb
+
+Duty:
+  NUO80     MFN      4.6% of full_entered_value  2 x  120.00 =    11.04
+  NUO80     S301     7.5% of full_entered_value  2 x  120.00 =    18.00
+  NUO80     S232      50% of metal_content_only  2 x   38.00 =    38.00
+  NUO80     IEEPA     20% of full_entered_value  2 x  120.00 =    48.00
+  NUOSTAND  MFN      4.6% of full_entered_value  1 x   45.00 =     2.07
+  NUOSTAND  S301     7.5% of full_entered_value  1 x   45.00 =     3.38
+  NUOSTAND  S232      50% of metal_content_only  1 x   30.00 =    15.00
+  NUOSTAND  IEEPA     20% of full_entered_value  1 x   45.00 =     9.00
+
+Freight:
+  base lane rate                        199.50
+  ADDL-HANDLING-WEIGHT (CTN_NUO80)       18.00
+  ADDL-HANDLING-WEIGHT (CTN_NUO80)       18.00
+  fuel surcharge                         28.93
+  residential delivery                    5.25
+
+Freight total                           269.68
+Duty total                              144.49
+Expected cost                           414.17
+Margin buffer                            33.13
+Customer price                          447.30
+
+Decision: auto_book
+Audit input hash: faae4b2b0f1b10de
+```
+
+In this example Section 232 comes to 53.00 on metal content. Charged on the full entered value it would be 142.50. The engine cannot produce the second number:
+
+| Guardrail | Tested in [`tests/test_engine.py`](tests/test_engine.py) |
+|---|---|
+| Section 232 only ever uses metal content as its base | A rule set that puts 232 on full entered value is refused at load |
+| No silent fallback when data is missing | A metal part with no metal-content value, an unknown listing or a component missing from the SKU master stops the quote |
+| Rules are versioned by effective date | The same order quoted on an earlier date uses the rates in force then; an expired or overlapping rule set stops the quote |
+| Billable weight is never understated | Greater of actual and dimensional weight, rounded up, per carton |
+| Margin floor | A price below freight plus duty is refused, not booked |
+| Replayable | The same inputs always produce the same audit record, which carries an input hash and the rule set version |
+
+Not included: Shopify intake, rate shopping across carriers, Freightcom booking and Klaviyo events, which need live accounts.
 
 ### 🗄 Data Model (selected)
 
@@ -202,19 +266,21 @@ Sample brief and Q&A transcript, generated from the synthetic data: [docs/sample
 
 ## 📁 Repository Layout
 
+- `src/engine/` — order engine reference slice: BOM, cartonization, tariff stack, freight, quote and audit record
 - `src/ingest/` — connectors for Shopify, Klaviyo, PostHog
 - `src/reconcile/` — variance detection and known-cause attribution
 - `src/report/` — the weekly report
 - `src/agent/` — read-only tools, guardrails, executive brief and Q&A CLI
 - `src/model/` — SQL models for orders, sends, and funnels
 - `config/` — settings and internal email filters
-- `data/sample/` — anonymized samples for local runs
+- `data/sample/` — synthetic samples for local runs, including the engine's invented catalog
 
 ---
 
 ## 🏃 Running
 
 ```bash
+./run.sh quote --listing NUO80-PAIR-STAND --dest US      # order engine reference slice
 ./run.sh reconcile --start 2026-07-05 --end 2026-11-02
 ./run.sh report --dry-run --explain     # weekly report + executive brief, from the synthetic sample
 ./run.sh ask --dry-run "Why is there a refund variance between Klaviyo and Shopify?"
@@ -228,7 +294,7 @@ See `Makefile` and `run.sh` for additional targets.
 
 ## 📝 Notes
 
-- The order automation engine runs in production in a private codebase. This repository implements the reconciliation and analyst layers and documents the engine's architecture.
+- The order automation engine runs in production in a private codebase. This repository documents its architecture and implements a reference slice of its calculation path on synthetic data, alongside the full reconciliation and analyst layers.
 - Sensitive rate tables, exact cost figures, and customer data are intentionally omitted.
 - Tariff and shipping logic is described at the level needed to understand the system; production implementations contain additional edge-case handling and dispute workflows.
 - The order automation engine and the reconciliation layer share the same identity-resolution and audit primitives so that a quoted rate, a billed charge, and a customer-facing price can be traced to the same component-level inputs.
