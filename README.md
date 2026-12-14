@@ -56,7 +56,7 @@ The central system replaces manual or static shipping and duty calculations with
 | Observability | Structured logging + metrics (Prometheus/Grafana or PostHog) + alerting | Variance, failure rates, margin leakage |
 | Deployment | Containerized (Docker) on cloud (AWS/GCP) with CI/CD | Production reliability |
 
-The reconciliation pipeline in this repository runs on Python 3.11, DuckDB and SQL, with pytest and a weekly GitHub Actions run.
+The reconciliation pipeline in this repository runs on Python 3.11, DuckDB and SQL, with pytest and a weekly GitHub Actions run. The analyst layer adds pydantic and the Anthropic SDK as an optional extra.
 
 Fail-closed guardrails: the system refuses to auto-quote or auto-book on a missing or incomplete BOM, missing Section 232 metal-content data, an expired or mismatched tariff rule set, a billable-weight failure, no valid carrier option, a customer price below expected carrier cost + duty, or an order that fails validation.
 
@@ -178,12 +178,34 @@ Event-level tracking covers:
 
 This produces the metrics used for engagement, drop-off, and iteration.
 
+### 🤖 Analyst Layer: Executive Brief & Self-Serve Q&A
+
+The reconciliation answers "do the systems agree, and if not, why" in SQL. The analyst layer puts that in front of people who do not read SQL, in two ways that share the same four read-only tools:
+
+- **Weekly executive brief**: `./run.sh report --explain` triages every `warn` and `critical` variance, names the cause and the orders behind it, and assigns an owner (Finance, Growth/GTM, Fulfillment/Ops or Engineering).
+- **Plain-English Q&A**: `./run.sh ask "Which specific orders caused the refund discrepancy?"` for one question, or `./run.sh ask --interactive` for a session.
+
+SQL stays the only source of numbers. The model never queries the warehouse freely and never does arithmetic:
+
+| Guardrail | How it is enforced |
+|---|---|
+| No free-form SQL | The model can call four fixed, parameterised tools and nothing else ([`src/agent/tools.py`](src/agent/tools.py)) |
+| Read-only | The warehouse is reopened read-only before the agent starts, so DuckDB itself rejects any write |
+| No invented or calculated figures | Every number in a model answer must appear in a tool output; if one does not, the answer is retried, then rejected ([`src/agent/schemas.py`](src/agent/schemas.py)) |
+| Facts are not the model's to state | Severity and the unexplained-variance flag are copied from the SQL output; the model writes only the cause summary, next step and owner |
+| No personal data | Tools return order names and customer keys, never an email address |
+| Always produces output | With no API credentials, or if a model draft fails verification, the brief is rendered from the SQL output alone. CI runs this path |
+
+Sample brief and Q&A transcript, generated from the synthetic data: [docs/sample_weekly_brief.md](docs/sample_weekly_brief.md)
+
 ---
 
 ## 📁 Repository Layout
 
 - `src/ingest/` — connectors for Shopify, Klaviyo, PostHog
 - `src/reconcile/` — variance detection and known-cause attribution
+- `src/report/` — the weekly report
+- `src/agent/` — read-only tools, guardrails, executive brief and Q&A CLI
 - `src/model/` — SQL models for orders, sends, and funnels
 - `config/` — settings and internal email filters
 - `data/sample/` — anonymized samples for local runs
@@ -194,7 +216,11 @@ This produces the metrics used for engagement, drop-off, and iteration.
 
 ```bash
 ./run.sh reconcile --start 2026-07-05 --end 2026-11-02
+./run.sh report --dry-run --explain     # weekly report + executive brief, from the synthetic sample
+./run.sh ask --dry-run "Why is there a refund variance between Klaviyo and Shopify?"
 ```
+
+The analyst layer is an optional install (`pip install -e ".[agent]"`). It uses the model when Anthropic API credentials are present and renders offline otherwise.
 
 See `Makefile` and `run.sh` for additional targets.
 
@@ -202,6 +228,7 @@ See `Makefile` and `run.sh` for additional targets.
 
 ## 📝 Notes
 
+- The order automation engine runs in production in a private codebase. This repository implements the reconciliation and analyst layers and documents the engine's architecture.
 - Sensitive rate tables, exact cost figures, and customer data are intentionally omitted.
 - Tariff and shipping logic is described at the level needed to understand the system; production implementations contain additional edge-case handling and dispute workflows.
 - The order automation engine and the reconciliation layer share the same identity-resolution and audit primitives so that a quoted rate, a billed charge, and a customer-facing price can be traced to the same component-level inputs.

@@ -49,3 +49,12 @@ metric_kind:
   quiz_email_captures: count
   quiz_store_taps: count
   capture_to_store_tap_rate: rate
+
+# The analyst agent (./run.sh report --explain, ./run.sh ask). It only ever reads: tools
+# return aggregates, order names and customer keys, never an email address.
+agent:
+  model: claude-opus-5-5
+  effort: medium
+  max_tool_rounds: 8
+  # If a safety classifier declines a request, let the API re-run it on its default fallback model.
+  refusal_fallback: true

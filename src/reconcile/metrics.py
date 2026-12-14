@@ -4,18 +4,21 @@ Each query reads only its own source's staged table, so a disagreement between
 two rows is a real disagreement between the systems, not between two joins.
 Every query takes $start and $end as local dates (inclusive) in the shop's time zone.
 
-Definitions:
-  order_count        orders placed in the window; Shopify test orders excluded.
-  gross_revenue      order totals (tax and shipping included), as each system records them.
-  refunds            money reversed. Shopify: the whole order if cancelled, otherwise the
-                     refunded amount, dated by order date. Klaviyo: Refunded Order plus
-                     Cancelled Order event values, dated by event date.
-  net_revenue        gross_revenue minus refunds.
-  active_customers   distinct customers with at least one order in the window.
-  quiz_email_captures   distinct people who gave an email on the quiz; test and internal excluded.
-  quiz_store_taps       distinct people who tapped an app store badge on the quiz.
-  capture_to_store_tap_rate   quiz_store_taps / quiz_email_captures.
+Plain-English definitions live in DEFINITIONS below, so the report, the docs and the
+analyst agent all read the same words.
 """
+
+DEFINITIONS = {
+    "order_count": "Orders placed in the window. Shopify test orders are excluded.",
+    "gross_revenue": "Order totals (tax and shipping included), as each system records them.",
+    "refunds": ("Money reversed. Shopify: the whole order if cancelled, otherwise the refunded amount, "
+                "dated by order date. Klaviyo: Refunded Order plus Cancelled Order event values, dated by event date."),
+    "net_revenue": "Gross revenue minus refunds.",
+    "active_customers": "Distinct customers with at least one order in the window.",
+    "quiz_email_captures": "Distinct people who gave an email on the quiz. Test and internal addresses are excluded.",
+    "quiz_store_taps": "Distinct people who tapped an app store badge on the quiz.",
+    "capture_to_store_tap_rate": "Quiz store taps divided by quiz email captures, as a percentage.",
+}
 
 LOCAL = "CAST(timezone('{tz}', CAST({col} AS TIMESTAMPTZ)) AS DATE)"
 

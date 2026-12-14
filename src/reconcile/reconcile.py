@@ -124,6 +124,20 @@ def explain(con, rows: list[Row], start: date, end: date, settings: dict) -> lis
     return found
 
 
+def unexplained(e: Exception_) -> float | None:
+    """What the checks leave over. None where effects cannot be added up (rates, distinct counts)."""
+    if not e.causes:
+        return e.variance
+    if e.explained is None:
+        return None
+    return round(e.variance - e.explained, 2)
+
+
+def has_unexplained(exceptions: list[Exception_]) -> bool:
+    """True if any exception has no cause at all, or a summable remainder other than zero."""
+    return any(not e.causes or unexplained(e) not in (None, 0) for e in exceptions)
+
+
 def documented_cases(con, settings: dict) -> list[dict]:
     with open(KNOWN_CASES, encoding="utf-8") as fh:
         cases = yaml.safe_load(fh)

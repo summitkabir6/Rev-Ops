@@ -3,6 +3,7 @@
     python -m src.report.weekly              real exports in data/raw, week before today
     python -m src.report.weekly --dry-run    synthetic rows in data/sample
     python -m src.report.weekly --as-of 2026-11-03
+    python -m src.report.weekly --explain    also write the executive brief (src/agent/narrator.py)
 
 It loads whatever is in the data folder (loads are idempotent), rebuilds the model,
 then reports the last complete Monday-to-Sunday week before --as-of against the week
@@ -99,6 +100,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true", help="use synthetic rows from data/sample")
     parser.add_argument("--as-of", type=date.fromisoformat, default=None)
+    parser.add_argument("--explain", action="store_true",
+                        help="also write the executive brief: model-written if API credentials are set, else offline")
+    parser.add_argument("--offline", action="store_true", help="with --explain, never call the model")
     args = parser.parse_args()
     as_of = args.as_of or (settings["sample_as_of"] if args.dry_run else date.today())
 
@@ -115,6 +119,16 @@ def main() -> None:
     print(text)
     print(f"new raw rows this run: {new_rows}")
     print(f"written: {out}")
+
+    if args.explain:
+        # The agent layer is optional (pip install -e ".[agent]") and only ever reads:
+        # the writable connection is closed and the warehouse reopened read-only for it.
+        try:
+            from src.agent import narrator
+        except ImportError as exc:
+            raise SystemExit(f'--explain needs the agent extra: pip install -e ".[agent]" ({exc})')
+        con.close()
+        narrator.run(connect(warehouse_path(args.dry_run), read_only=True), as_of, settings, args.dry_run, args.offline)
 
 
 if __name__ == "__main__":
