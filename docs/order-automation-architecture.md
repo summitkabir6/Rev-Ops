@@ -43,7 +43,7 @@ Layer                  Technology                              Purpose
 --------------------------------------------------------------------------------
 Order intake           Shopify Admin API + Webhooks           Real-time order capture
                        (orders/create, orders/updated)
-Orchestration          Python (FastAPI or Temporal/Airflow)   Workflow orchestration, retries, observability
+Orchestration          Python (FastAPI)                       Workflow orchestration, retries, observability
 Data store             PostgreSQL (primary) + Redis (cache)   SKU master, BOM, rules, audit log
 Rules engine           Versioned config (YAML/JSON in DB      Tariffs, shipping rules, surcharges
                        or Git) + Python evaluator
@@ -51,8 +51,8 @@ External integrations  Freightcom API, Klaviyo API,           Booking, tracking,
                        (optional) UPS/FedEx rate APIs
 Observability          Structured logging + metrics           Variance, failure rates, margin leakage
                        (Prometheus/Grafana or PostHog) + alerting
-Deployment             Containerized (Docker) on cloud        Production reliability
-                       (AWS/GCP) with CI/CD
+Deployment             AWS, containerized (Docker),           Production reliability
+                       with CI/CD
 ```
 
 ## Data Model (Production Tables)

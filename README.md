@@ -5,6 +5,8 @@
 **Production systems for order automation, dynamic rate calculation, multi-layer tariff logic, multi-source reconciliation, and growth instrumentation**
 
 [![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-production-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![AWS](https://img.shields.io/badge/AWS-production-232F3E)](https://aws.amazon.com/)
 [![DuckDB](https://img.shields.io/badge/DuckDB-SQL-FFF000?logo=duckdb&logoColor=white)](https://duckdb.org/)
 [![pytest](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)](https://docs.pytest.org/)
 [![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-weekly_run-2088FF?logo=githubactions&logoColor=white)](https://github.com/features/actions)
@@ -113,14 +115,14 @@ Not included: Shopify intake, rate shopping across carriers, Freightcom booking 
 | Layer | Technology | Purpose |
 |---|---|---|
 | Order intake | Shopify Admin API + webhooks (`orders/create`, `orders/updated`) | Real-time order capture |
-| Orchestration | Python (FastAPI or Temporal/Airflow) | Workflow orchestration, retries, observability |
+| Orchestration | Python (FastAPI) | Workflow orchestration, retries, observability |
 | Data store | PostgreSQL (primary) + Redis (cache) | SKU master, BOM, rules, audit log |
 | Rules engine | Versioned config (YAML/JSON in DB or Git) + Python evaluator | Tariffs, shipping rules, surcharges |
 | External integrations | Freightcom API, Klaviyo API, (optional) UPS/FedEx rate APIs | Booking, tracking, notifications |
 | Observability | Structured logging + metrics (Prometheus/Grafana or PostHog) + alerting | Variance, failure rates, margin leakage |
-| Deployment | Containerized (Docker) on cloud (AWS/GCP) with CI/CD | Production reliability |
+| Deployment | AWS, containerized (Docker), with CI/CD | Production reliability |
 
-The reconciliation pipeline in this repository runs on Python 3.11, DuckDB and SQL, with pytest and a weekly GitHub Actions run. The analyst layer adds pydantic and the Anthropic SDK as an optional extra.
+The table above is the production stack: the engine runs as a FastAPI service on AWS. The reconciliation pipeline in this repository runs on Python 3.11, DuckDB and SQL, with pytest and a weekly GitHub Actions run. The analyst layer adds pydantic and the Anthropic SDK as an optional extra.
 
 Fail-closed guardrails: the system refuses to auto-quote or auto-book on a missing or incomplete BOM, missing Section 232 metal-content data, an expired or mismatched tariff rule set, a billable-weight failure, no valid carrier option, a customer price below expected carrier cost + duty, or an order that fails validation.
 
